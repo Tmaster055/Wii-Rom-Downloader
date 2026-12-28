@@ -10,11 +10,15 @@ from difflib import SequenceMatcher
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-def get_vimms_id(url):
-    response = requests.get(url, timeout=15, verify=False)
+def get_vimms_id(url, soup=None):
+    if soup is None:
+        response = requests.get(url, timeout=15, verify=False)
+        soup = BeautifulSoup(response.text, 'html.parser')
 
-    soup = BeautifulSoup(response.text, 'html.parser')
-    serial_id = soup.find(id="serials").text
+    serial_el = soup.find(id="serials")
+    if serial_el is None:
+        raise ValueError(f"Could not find serials element on {url}")
+    serial_id = serial_el.text
     middle_part = serial_id.split('-')[1]
     result = middle_part + "01"
     return result

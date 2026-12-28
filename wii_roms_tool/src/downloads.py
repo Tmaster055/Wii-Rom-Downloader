@@ -59,14 +59,6 @@ def download_romsfun_rom(url):
     with sync_playwright() as p:
         browser = p.firefox.launch(headless=True)
         page = browser.new_page()
-        page.goto("https://example.com")
-        original_user_agent = page.evaluate("() => navigator.userAgent")
-        clean_user_agent = original_user_agent.replace("HeadlessChrome", "Chrome")
-        context = browser.new_context(
-            user_agent=clean_user_agent
-        )
-        page = context.new_page()
-
         page.goto(selected_link, wait_until='domcontentloaded')
         page.wait_for_selector('a#download-link')
         download_link = page.query_selector('a#download-link').get_attribute('href')
@@ -94,7 +86,7 @@ def download_vimms_rom(url):
 
         soup = BeautifulSoup(page.content(), "html.parser")
 
-        select_version = soup.find("select", {"id": "dl_version"})
+        select_version = soup.find("select", {"id": "dl-version"})
         select_format = soup.find("select", {"id": "dl_format"})
 
         if select_version:
@@ -105,7 +97,7 @@ def download_vimms_rom(url):
             version_choice = int(input("Choose version by number: "))
             selected_version = select_version.find_all("option")[version_choice]["value"]
             if len(versions) != 1:
-                page.select_option("#dl_version", selected_version)
+                page.select_option("#dl-version", selected_version)
             print(f"Selected version: {versions[version_choice]}")
         else:
             print("Version selector not found.")
@@ -126,9 +118,9 @@ def download_vimms_rom(url):
             sys.exit()
 
         with page.expect_download() as download_info:
-            page.evaluate("setMediaId('dl_form', allMedia)")
-            page.evaluate(f"setFormat('dl_form', '{selected_format}', allMedia);")
-            page.evaluate("confirmPopup(document.forms['dl_form'], 'tooltip4');")
+            page.evaluate("setMediaId('dl-form', allMedia)")
+            page.evaluate(f"setFormat('dl-form', '{selected_format}', allMedia);")
+            page.evaluate("confirmDialog(document.forms['dl-form']);")
 
         download = download_info.value
         download_url = download.url
@@ -144,7 +136,7 @@ def download_vimms_rom(url):
             "Cookie": cookie_header,
         }
 
-        game_id = get_vimms_id(url)
+        game_id = get_vimms_id(url, soup=soup)
         zip_path = os.path.join(rom_downloader_path, game_id + ".7z")
 
         browser.close()
