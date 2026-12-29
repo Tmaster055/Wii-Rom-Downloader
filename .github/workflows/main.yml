@@ -18,7 +18,7 @@ jobs:
           - os: windows-latest
             ext: .exe
             filename: windows_x64
-            extra: ""
+            extra: "--low-memory"
           - os: ubuntu-latest
             ext: ""
             filename: linux_x64
