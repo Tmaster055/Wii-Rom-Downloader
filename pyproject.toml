@@ -16,7 +16,7 @@ dependencies = [
     'cloudscraper',
     'py7zr',
     'playwright',
-    'playwright_stealth'
+    'playwright_stealth',
     'tqdm',
     'windows-curses; platform_system == "Windows"'
 ]
