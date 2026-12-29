@@ -35,7 +35,7 @@ jobs:
 
       - uses: actions/setup-python@v4
         with:
-          python-version: '3.12'
+          python-version: '3.13'
 
       - name: Install dependencies
         run: |
@@ -50,7 +50,7 @@ jobs:
           Y=$(python -c "import datetime; print(datetime.datetime.now().year)")
           playwright install firefox
           BROWSER_JSON=$(python -c "import cloudscraper, os; print(os.path.join(os.path.dirname(cloudscraper.__file__), 'user_agent', 'browsers.json'))")
-          python -m nuitka --onefile --assume-yes-for-downloads --playwright-include-browser=all --include-package=wii_roms_tool \
+          python -m nuitka --standalone --assume-yes-for-downloads --playwright-include-browser=all --include-package=wii_roms_tool \
           --include-data-files=$BROWSER_JSON=cloudscraper/user_agent/browsers.json \
           --output-filename=Wii-Rom-Downloader-${{ matrix.filename }}${{ matrix.ext }} \
           --company-name="Tmaster055" \
@@ -61,15 +61,21 @@ jobs:
           --copyright="Copyright (c) 2024-$Y Tmaster055" \
           ${{ matrix.extra }} \
           wii_roms_tool/src/main.py
+          mv main.dist "Wii-Rom-Downloader-${{ matrix.filename }}"
+          if [ "${{ matrix.os }}" = "windows-latest" ]; then
+            7z a -tzip "Wii-Rom-Downloader-${{ matrix.filename }}.zip" "Wii-Rom-Downloader-${{ matrix.filename }}"
+          else
+            zip -r -q "Wii-Rom-Downloader-${{ matrix.filename }}.zip" "Wii-Rom-Downloader-${{ matrix.filename }}"
+          fi
 
       - uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
           name: Wii-Rom-Downloader-${{ matrix.filename }}
-          path: Wii-Rom-Downloader-${{ matrix.filename }}${{ matrix.ext }}
+          path: Wii-Rom-Downloader-${{ matrix.filename }}.zip
 
       - name: Upload Nuitka build to GitHub Release
         uses: softprops/action-gh-release@v2
         continue-on-error: true
         with:
-          files: Wii-Rom-Downloader-${{ matrix.filename }}${{ matrix.ext }}
+          files: Wii-Rom-Downloader-${{ matrix.filename }}.zip
