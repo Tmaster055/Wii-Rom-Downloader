@@ -70,38 +70,42 @@ def get_gametdb_id(query):
 
     url = f"https://www.gametdb.com/Main/Results?q={query}"
 
-    with sync_playwright() as p:
-        browser = p.firefox.launch(headless=True)
-        page = browser.new_page()
+    try:
+        with sync_playwright() as p:
+            browser = p.firefox.launch(headless=True)
+            page = browser.new_page()
 
-        page.goto(url)
+            page.goto(url)
 
-        page.wait_for_selector(".gs-title", timeout=20000)
+            page.wait_for_selector(".gs-title", timeout=20000)
 
-        title_containers = page.locator(".gs-title")
+            title_containers = page.locator(".gs-title")
 
-        best_match = None
-        best_similarity = 0
+            best_match = None
+            best_similarity = 0
 
-        for i in range(title_containers.count()):
-            title_element = title_containers.nth(i)
-            html = title_element.inner_html()
+            for i in range(title_containers.count()):
+                title_element = title_containers.nth(i)
+                html = title_element.inner_html()
 
-            soup = BeautifulSoup(html, "html.parser")
-            a_tag = soup.find("a")
+                soup = BeautifulSoup(html, "html.parser")
+                a_tag = soup.find("a")
 
-            if not a_tag:
-                continue
+                if not a_tag:
+                    continue
 
-            link = a_tag.get("href")
-            clean_title = a_tag.get_text().strip()
+                link = a_tag.get("href")
+                clean_title = a_tag.get_text().strip()
 
-            score = similarity(clean_title, query)
-            if score > best_similarity:
-                best_similarity = score
-                best_match = (clean_title, link)
+                score = similarity(clean_title, query)
+                if score > best_similarity:
+                    best_similarity = score
+                    best_match = (clean_title, link)
 
-        browser.close()
+            browser.close()
+    except Exception as e:
+        print(f"GameTDB lookup failed: {e}")
+        return None
 
     if best_match:
         print(f"Best title match: {best_match[0]} with a similarity of {best_similarity:.2f}!")

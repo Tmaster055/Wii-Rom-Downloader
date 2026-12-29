@@ -272,6 +272,7 @@ def extract_rename_folders(game_id: str, zip_path: str):
 
     print("Renaming in id...")
     game = "NamingError"
+    rom_filename = None
     for file in os.listdir(folder_path):
         file_path = os.path.join(folder_path, file)
 
@@ -283,22 +284,54 @@ def extract_rename_folders(game_id: str, zip_path: str):
                 os.remove(file_path)
                 continue
             if game_id == "game_id":
-                game_id = get_gametdb_id(game)
+                try:
+                    game_id = get_gametdb_id(game)
+                except Exception as e:
+                    print(f"GameTDB ID lookup failed: {e}")
+                    game_id = None
 
-            new_name = f"{game_id}{ext}"
-            new_path = os.path.join(folder_path, new_name)
+            if game_id:
+                new_name = f"{game_id}{ext}"
+                new_path = os.path.join(folder_path, new_name)
 
-            os.rename(file_path, new_path)
-            print(f"Renamed: {file} → {new_name}")
-    if "game_id" in folder_path:
-        os.rename(folder_path, folder_path.replace("game_id", f"{game}[{game_id}]"))
-        end_file = os.path.join(folder_path.replace("game_id", f"{game}[{game_id}]"), new_name)
+                os.replace(file_path, new_path)
+                print(f"Renamed: {file} → {new_name}")
+                rom_filename = new_name
+            else:
+                print(f"Could not resolve GameTDB ID, keeping original filename: {file}")
+                rom_filename = file
+
+    if game_id:
+        folder_label = f"{game}[{game_id}]"
     else:
-        os.rename(folder_path, folder_path.replace(game_id, f"{game}[{game_id}]"))
-        end_file = os.path.join(folder_path.replace(game_id, f"{game}[{game_id}]"), new_name)
-    print("All files have been renamed.")
+        folder_label = game.strip() if game != "NamingError" else os.path.basename(folder_path)
 
-    convert_to_wbfs(end_file)
+    if "game_id" in folder_path:
+        target_folder = folder_path.replace("game_id", folder_label)
+    elif game_id:
+        target_folder = folder_path.replace(game_id, folder_label)
+    else:
+        target_folder = folder_path
+
+    if target_folder != folder_path:
+        if os.path.exists(target_folder):
+            for item in os.listdir(folder_path):
+                src = os.path.join(folder_path, item)
+                dst = os.path.join(target_folder, item)
+                if os.path.exists(dst):
+                    if os.path.isdir(dst):
+                        shutil.rmtree(dst)
+                    else:
+                        os.remove(dst)
+                shutil.move(src, dst)
+            os.rmdir(folder_path)
+        else:
+            os.rename(folder_path, target_folder)
+
+    if rom_filename:
+        end_file = os.path.join(target_folder, rom_filename)
+        print("All files have been renamed.")
+        convert_to_wbfs(end_file)
 
 
 def convert_to_wbfs(file_path):
