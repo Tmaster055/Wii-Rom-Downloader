@@ -9,7 +9,8 @@ import py7zr
 import urllib3
 
 from bs4 import BeautifulSoup
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
+from playwright_stealth import Stealth
 from wii_roms_tool.src import get_vimms_id, download_file, get_gametdb_id
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -59,8 +60,14 @@ def download_romsfun_rom(url):
     with sync_playwright() as p:
         browser = p.firefox.launch(headless=True)
         page = browser.new_page()
+        Stealth().apply_stealth_sync(page)
         page.goto(selected_link, wait_until='domcontentloaded')
-        page.wait_for_selector('a#download-link')
+        try:
+            page.wait_for_selector('a#download-link')
+        except PlaywrightTimeoutError:
+            print("Content may not be available.")
+            browser.close()
+            return
         download_link = page.query_selector('a#download-link').get_attribute('href')
         browser.close()
 
